@@ -22,6 +22,12 @@ def paragrafos_literais_em_ordem(paragrafos, fonte):
     return True
 
 
+def _resultado_presente(resultado, texto):
+    termo = " ".join(resultado.split()).lower().rstrip(".!?").rstrip()
+    normalizado = " ".join(texto.split()).lower()
+    return bool(termo and any(c.isalnum() for c in termo) and re.search(r"(?<!\w)" + re.escape(termo) + r"(?!\w)", normalizado))
+
+
 def preparar_case(ativo, fonte, resultados, citacoes, id_interacao):
     """Retorna (ativo do front, motivo). Não infere sucesso de termos-chave."""
     campos = ativo.get("campos")
@@ -36,9 +42,9 @@ def preparar_case(ativo, fonte, resultados, citacoes, id_interacao):
         return None, "Case excede 6000 caracteres."
     if not paragrafos_literais_em_ordem(paragrafos, fonte):
         return None, "Narrativa não é uma sequência de trechos literais da fonte."
-    resultados_validos = [r.strip() for r in resultados if isinstance(r, str) and r.strip() and r.strip() in fonte]
+    resultados_validos = [r.strip() for r in resultados if isinstance(r, str) and r.strip() and _resultado_presente(r, fonte)]
     narrativa = "\n\n".join(paragrafos)
-    if not any(r in narrativa for r in resultados_validos):
+    if not any(_resultado_presente(r, p) for r in resultados_validos for p in paragrafos):
         return None, "Sem resultado ou avanço literal na narrativa; revisão necessária."
     citacoes_validas = [dict(c) for c in citacoes if c.get("id_interacao") == id_interacao and c.get("texto") in narrativa]
     if not citacoes_validas:
